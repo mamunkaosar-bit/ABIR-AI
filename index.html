@@ -1,0 +1,192 @@
+
+<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101522">
+<link rel="manifest" href="./manifest.json">
+<title>ABIR AI</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#101522;color:white;
+ font-family:Arial,sans-serif;
+}
+header{
+ padding:18px;background:#192237;
+ display:flex;align-items:center;justify-content:space-between;
+ border-bottom:1px solid #34415a;
+}
+.logo{font-size:25px;font-weight:bold;color:#9b8cff}
+.status{font-size:12px;color:#8ce5a8}
+main{max-width:850px;margin:auto;padding:15px}
+#status{
+ background:#202c42;padding:12px;border-radius:12px;
+ margin-bottom:12px;color:#c8d3ed;font-size:14px;
+}
+#progress{width:100%;accent-color:#8b79ff}
+#chat{
+ height:55vh;min-height:280px;overflow-y:auto;
+ padding:12px;background:#151e30;border-radius:14px;
+}
+.msg{
+ padding:13px;margin:10px 0;border-radius:13px;
+ white-space:pre-wrap;line-height:1.6;
+ max-width:90%;overflow-wrap:anywhere;
+}
+.user{background:#5145cd;margin-left:auto}
+.bot{background:#29364d;margin-right:auto}
+.controls{display:flex;gap:8px;margin-top:12px}
+input{
+ flex:1;min-width:0;padding:14px;border-radius:12px;
+ background:#202c42;color:white;border:1px solid #45536d;
+ font-size:16px;
+}
+button{
+ border:0;padding:12px 15px;border-radius:11px;
+ background:#7867ee;color:white;font-weight:bold;
+ cursor:pointer;
+}
+button:disabled{opacity:.5}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
+.note{color:#aab5ca;font-size:12px;text-align:center}
+</style>
+</head>
+
+<body>
+<header>
+ <div class="logo">🤖 ABIR AI</div>
+ <div class="status">● Personal Offline AI</div>
+</header>
+
+<main>
+ <h2>স্বাগতম!</h2>
+ <div id="status">প্রথমে AI Model Load করো।</div>
+ <progress id="progress" value="0" max="1"></progress>
+
+ <div class="actions">
+  <button id="loadBtn" onclick="loadAI()">Load AI Brain</button>
+  <button onclick="clearChat()">New Chat</button>
+ </div>
+
+ <div id="chat">
+  <div class="msg bot">
+   আসসালামু আলাইকুম! আমি ABIR AI।
+   তোমার নিজের AI Assistant।
+   আমাকে প্রশ্ন করতে পারো।
+  </div>
+ </div>
+
+ <div class="controls">
+  <input id="question" placeholder="তোমার প্রশ্ন লেখো..."
+   onkeydown="if(event.key==='Enter')sendMessage()">
+  <button id="sendBtn" onclick="sendMessage()" disabled>
+   Send
+  </button>
+ </div>
+
+ <p class="note">
+  ABIR AI • Browser-Based Local AI
+ </p>
+</main>
+
+<script type="module">
+import {CreateMLCEngine}
+ from "https://esm.run/@mlc-ai/web-llm";
+
+const MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
+
+let engine = null;
+let messages = [
+ {
+  role:"system",
+  content:"তোমার নাম ABIR AI। তুমি বাংলা ও ইংরেজিতে সহজভাবে উত্তর দেবে।"
+ }
+];
+
+const statusBox=document.getElementById("status");
+const progress=document.getElementById("progress");
+const chat=document.getElementById("chat");
+const sendBtn=document.getElementById("sendBtn");
+const loadBtn=document.getElementById("loadBtn");
+
+function addMessage(role,text){
+ const div=document.createElement("div");
+ div.className="msg "+role;
+ div.textContent=text;
+ chat.appendChild(div);
+ chat.scrollTop=chat.scrollHeight;
+ return div;
+}
+
+window.loadAI=async function(){
+ if(engine)return;
+
+ loadBtn.disabled=true;
+ statusBox.textContent="AI Model ডাউনলোড ও প্রস্তুত হচ্ছে...";
+
+ try{
+  engine=await CreateMLCEngine(MODEL,{
+   initProgressCallback:(report)=>{
+    statusBox.textContent=report.text;
+    progress.value=report.progress || 0;
+   }
+  });
+
+  statusBox.textContent="ABIR AI প্রস্তুত! এখন প্রশ্ন করো।";
+  progress.value=1;
+  sendBtn.disabled=false;
+  loadBtn.textContent="AI Ready";
+
+ }catch(error){
+  statusBox.textContent="AI চালু হয়নি: "+error.message;
+  loadBtn.disabled=false;
+  engine=null;
+ }
+};
+
+window.sendMessage=async function(){
+ const input=document.getElementById("question");
+ const question=input.value.trim();
+
+ if(!question || !engine)return;
+
+ input.value="";
+ addMessage("user",question);
+ messages.push({role:"user",content:question});
+
+ sendBtn.disabled=true;
+ const replyBox=addMessage("bot","ABIR AI ভাবছে...");
+
+ try{
+  const result=await engine.chat.completions.create({
+   messages,
+   temperature:0.7,
+   max_tokens:250
+  });
+
+  const answer=result.choices[0].message.content;
+  replyBox.textContent=answer;
+  messages.push({role:"assistant",content:answer});
+
+ }catch(error){
+  replyBox.textContent="উত্তর তৈরি করতে সমস্যা হয়েছে: "+error.message;
+ }
+ sendBtn.disabled=false;
+ input.focus();
+};
+
+window.clearChat=function(){
+ messages=[messages[0]];
+ chat.innerHTML="";
+ addMessage("bot","নতুন Chat শুরু হয়েছে! কী জানতে চাও?");
+};
+
+if("serviceWorker" in navigator){
+ navigator.serviceWorker.register("./sw.js").catch(console.error);
+}
+</script>
+</body>
+</html>
