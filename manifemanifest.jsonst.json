@@ -1,0 +1,12 @@
+
+{
+  "name": "ABIR AI",
+  "short_name": "ABIR AI",
+  "description": "My Personal Offline AI Assistant",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#101522",
+  "theme_color": "#101522"
+}
