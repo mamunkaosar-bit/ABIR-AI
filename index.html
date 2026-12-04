@@ -49,7 +49,7 @@ button{
  background:#7867ee;color:white;font-weight:bold;
  cursor:pointer;
 }
-button:disabled{opacity:.5}
+button:disabled{opacity:.5;cursor:not-allowed}
 .actions{display:flex;gap:8px;flex-wrap:wrap;margin:12px 0}
 .note{color:#aab5ca;font-size:12px;text-align:center}
 </style>
@@ -67,8 +67,8 @@ button:disabled{opacity:.5}
  <progress id="progress" value="0" max="1"></progress>
 
  <div class="actions">
-  <button id="loadBtn" onclick="loadAI()">Load AI Brain</button>
-  <button onclick="clearChat()">New Chat</button>
+  <button id="loadBtn">Load AI Brain</button>
+  <button id="newBtn">New Chat</button>
  </div>
 
  <div id="chat">
@@ -80,11 +80,8 @@ button:disabled{opacity:.5}
  </div>
 
  <div class="controls">
-  <input id="question" placeholder="তোমার প্রশ্ন লেখো..."
-   onkeydown="if(event.key==='Enter')sendMessage()">
-  <button id="sendBtn" onclick="sendMessage()" disabled>
-   Send
-  </button>
+  <input id="question" placeholder="তোমার প্রশ্ন লেখো...">
+  <button id="sendBtn" disabled>Send</button>
  </div>
 
  <p class="note">
@@ -93,100 +90,184 @@ button:disabled{opacity:.5}
 </main>
 
 <script type="module">
-window.loadAI=async function(){try{const { CreateMLCEngine } =
-  await import("https://esm.run/@mlc-ai/web-llm");
 
+// প্রয়োজনীয় HTML উপাদান
+const statusBox = document.getElementById("status");
+const progress = document.getElementById("progress");
+const chat = document.getElementById("chat");
+const input = document.getElementById("question");
+const sendBtn = document.getElementById("sendBtn");
+const loadBtn = document.getElementById("loadBtn");
+const newBtn = document.getElementById("newBtn");
+
+// AI Model
 const MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 
 let engine = null;
+let isGenerating = false;
+
 let messages = [
  {
-  role:"system",
-  content:"তোমার নাম ABIR AI। তুমি বাংলা ও ইংরেজিতে সহজভাবে উত্তর দেবে।"
+  role: "system",
+  content: "তোমার নাম ABIR AI। তুমি বাংলা ও ইংরেজিতে সহজভাবে উত্তর দেবে।"
  }
 ];
 
-const statusBox=document.getElementById("status");
-const progress=document.getElementById("progress");
-const chat=document.getElementById("chat");
-const sendBtn=document.getElementById("sendBtn");
-const loadBtn=document.getElementById("loadBtn");
-
-function addMessage(role,text){
- const div=document.createElement("div");
- div.className="msg "+role;
- div.textContent=text;
+// Chat-এ মেসেজ দেখানো
+function addMessage(role, text) {
+ const div = document.createElement("div");
+ div.className = "msg " + role;
+ div.textContent = text;
  chat.appendChild(div);
- chat.scrollTop=chat.scrollHeight;
+ chat.scrollTop = chat.scrollHeight;
  return div;
 }
 
-window.loadAI=async function(){
- if(engine)return;
+// AI চালু করা
+async function loadAI() {
 
- loadBtn.disabled=true;
- statusBox.textContent="AI Model ডাউনলোড ও প্রস্তুত হচ্ছে...";
+ if (engine) {
+  statusBox.textContent = "ABIR AI আগে থেকেই প্রস্তুত!";
+  return;
+ }
 
- try{
-  engine=await CreateMLCEngine(MODEL,{
-   initProgressCallback:(report)=>{
-    statusBox.textContent=report.text;
-    progress.value=report.progress || 0;
+ loadBtn.disabled = true;
+ statusBox.textContent = "AI প্রস্তুত হচ্ছে...";
+
+ try {
+
+  // AI লাইব্রেরি লোড
+  const { CreateMLCEngine } =
+   await import("https://esm.run/@mlc-ai/web-llm");
+
+  engine = await CreateMLCEngine(MODEL, {
+
+   initProgressCallback: (report) => {
+    statusBox.textContent = report.text;
+    progress.value = report.progress || 0;
    }
+
   });
 
-  statusBox.textContent="ABIR AI প্রস্তুত! এখন প্রশ্ন করো।";
-  progress.value=1;
-  sendBtn.disabled=false;
-  loadBtn.textContent="AI Ready";
+  statusBox.textContent = "ABIR AI প্রস্তুত! এখন প্রশ্ন করো।";
+  progress.value = 1;
 
- }catch(error){
-  statusBox.textContent="AI চালু হয়নি: "+error.message;
-  loadBtn.disabled=false;
-  engine=null;
+  sendBtn.disabled = false;
+  loadBtn.textContent = "AI Ready";
+
+ } catch (error) {
+
+  console.error("AI Loading Error:", error);
+
+  statusBox.textContent =
+   "AI চালু হয়নি: " + (error.message || error);
+
+  loadBtn.disabled = false;
+  engine = null;
+
  }
-};
 
-window.sendMessage=async function(){
- const input=document.getElementById("question");
- const question=input.value.trim();
-
- if(!question || !engine)return;
-
- input.value="";
- addMessage("user",question);
- messages.push({role:"user",content:question});
-
- sendBtn.disabled=true;
- const replyBox=addMessage("bot","ABIR AI ভাবছে...");
-
- try{
-  const result=await engine.chat.completions.create({
-   messages,
-   temperature:0.7,
-   max_tokens:250
-  });
-
-  const answer=result.choices[0].message.content;
-  replyBox.textContent=answer;
-  messages.push({role:"assistant",content:answer});
-
- }catch(error){
-  replyBox.textContent="উত্তর তৈরি করতে সমস্যা হয়েছে: "+error.message;
- }
- sendBtn.disabled=false;
- input.focus();
-};
-
-window.clearChat=function(){
- messages=[messages[0]];
- chat.innerHTML="";
- addMessage("bot","নতুন Chat শুরু হয়েছে! কী জানতে চাও?");
-};
-
-if("serviceWorker" in navigator){
- navigator.serviceWorker.register("./sw.js").catch(console.error);
 }
+
+// প্রশ্নের উত্তর তৈরি
+async function sendMessage() {
+
+ const question = input.value.trim();
+
+ if (!question || !engine || isGenerating) {
+  return;
+ }
+
+ input.value = "";
+
+ addMessage("user", question);
+ messages.push({
+  role: "user",
+  content: question
+ });
+
+ isGenerating = true;
+ sendBtn.disabled = true;
+
+ const replyBox = addMessage("bot", "ABIR AI ভাবছে...");
+
+ try {
+
+  const result = await engine.chat.completions.create({
+
+   messages: messages,
+   temperature: 0.7,
+   max_tokens: 250
+
+  });
+
+  const answer =
+   result.choices[0].message.content;
+
+  replyBox.textContent = answer;
+
+  messages.push({
+   role: "assistant",
+   content: answer
+  });
+
+ } catch (error) {
+
+  console.error("Chat Error:", error);
+
+  replyBox.textContent =
+   "উত্তর তৈরি করতে সমস্যা হয়েছে: " +
+   (error.message || error);
+
+ }
+
+ isGenerating = false;
+ sendBtn.disabled = !engine;
+ input.focus();
+
+}
+
+// নতুন Chat
+function clearChat() {
+
+ if (isGenerating) return;
+
+ messages = [messages[0]];
+ chat.innerHTML = "";
+
+ addMessage(
+  "bot",
+  "নতুন Chat শুরু হয়েছে! কী জানতে চাও?"
+ );
+
+}
+
+// বাটনে কাজ যুক্ত করা
+loadBtn.addEventListener("click", loadAI);
+sendBtn.addEventListener("click", sendMessage);
+newBtn.addEventListener("click", clearChat);
+
+// Enter চাপলেও প্রশ্ন পাঠাবে
+input.addEventListener("keydown", (event) => {
+ if (event.key === "Enter") {
+  sendMessage();
+ }
+});
+
+// Service Worker
+if ("serviceWorker" in navigator) {
+
+ window.addEventListener("load", () => {
+
+  navigator.serviceWorker.register("./sw.js")
+   .catch((error) => {
+    console.error("Service Worker Error:", error);
+   });
+
+ });
+
+}
+
 </script>
 </body>
 </html>
