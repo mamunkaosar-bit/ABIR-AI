@@ -93,8 +93,8 @@ button:disabled{opacity:.5}
 </main>
 
 <script type="module">
-import {CreateMLCEngine}
- from "https://esm.run/@mlc-ai/web-llm";
+window.loadAI=async function(){try{const { CreateMLCEngine } =
+  await import("https://esm.run/@mlc-ai/web-llm");
 
 const MODEL = "Qwen2.5-0.5B-Instruct-q4f16_1-MLC";
 
