@@ -36,9 +36,9 @@ main{max-width:850px;margin:auto;padding:15px}
  white-space:pre-wrap;line-height:1.6;
  max-width:90%;overflow-wrap:anywhere;
 }
-.user{background:#5145cd;margin-left:auto}
-.bot{background:#29364d;margin-right:auto}
-.controls{display:flex;gap:8px;margin-top:12px}
+ .user{background:#5145cd;margin-left:auto}
+.  bot{background:#29364d;margin-right:auto}
+.co  ntrols{display:flex;gap:8px;margin-top:12px}
 input{
  flex:1;min-width:0;padding:14px;border-radius:12px;
  background:#202c42;color:white;border:1px solid #45536d;
@@ -244,6 +244,11 @@ function clearChat() {
 
 // বাটনে কাজ যুক্ত করা
 loadBtn.addEventListener("click", loadAI);
+ console.log("ABIR AI JavaScript চালু হয়েছে");
+
+loadBtn.addEventListener("click", () => {
+  alert("Load Button কাজ করছে!");
+});
 sendBtn.addEventListener("click", sendMessage);
 newBtn.addEventListener("click", clearChat);
 
